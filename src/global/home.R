@@ -95,7 +95,7 @@ upload_card <- function() {
       p(class = "small text-muted",
         "Upload one or more playlist CSV files exported with ",
         a("Exportify", href = "https://exportify.net", target = "_blank"),
-        ". They will show up here and in the other tabs."),
+        "."),
       fileInput(
         "playlist_upload", label = NULL,
         multiple = TRUE, accept = ".csv",

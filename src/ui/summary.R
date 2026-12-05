@@ -2,6 +2,7 @@
 
 nav_panel(
   title = "Summary",
+  icon = bs_icon("file-earmark-bar-graph"),
   layout_sidebar(
     sidebar = sidebar(
       selectInput("sum_playlist",
@@ -10,25 +11,27 @@ nav_panel(
                   )
     ),
     div(
-      class = "mx-auto pb-5",
+      class = "content-column mx-auto pb-5",
       # Fixed top offset (instead of vertical centering) so the title stays in
       # place and new playlist cards push the page down, not the title up.
       # Increase/decrease padding-top to move the title down/up.
-      style = "max-width: 820px; width: 100%;",
+      style = "max-width: calc(820px + 4rem); width: 100%;",
       div(
         class = "text-center mb-4",
-        h1(class = "display-4", "Playlist Summary"),
+        h1(class = "display-4", "Summary"),
         p(class = "lead text-muted",
-          "test"),
+          "Explore Spotify playlist metadata"),
         uiOutput("sum_card", class = "mb-4"),
-        h3("Most Common Artists"),
-        plotOutput("sum_top_artists"),
         hr(),
-        h3("Most Common Record Labels"),
-        plotOutput("sum_top_record_labels"),
+        h3("Top Artists"),
+        # One tab per way of ranking them (see sum_top_measures)
+        plot_card("sum_top_artists", sum_top_measures, height = "400px"),
         hr(),
-        h3("Most Common Genres"),
-        plotOutput("sum_top_genres"),
+        h3("Top Genres"),
+        plot_card("sum_top_genres", sum_top_measures, height = "400px"),
+        hr(),
+        h3("Top Record Labels"),
+        plot_card("sum_top_record_labels", sum_top_measures, height = "400px"),
         hr(),
         h3("Metadata Breakdown"),
         p("
@@ -38,23 +41,24 @@ nav_panel(
           to the user in the Spotify interface, like the loudness and tempo. Note 
           that the tempo is just Spotify's guess at the tempo.
         "),
-        # One density plot per variable (see src/global/summary.R)
-        lapply(names(sum_density_vars), function(var) {
-          plotOutput(paste0("sum_density_", var), height = "300px")
-        }),
+        # One tab per density plot (see src/global/summary.R). The tabs use the
+        # labels without units, so they fit on one line.
+        plot_card("sum_density", sum_stat_vars[names(sum_density_vars)]),
+        hr(),
+        h3("Key, Mode, and Explicit"),
         p("
-          Spotify also guesses the key and mode of the song. These guesses are... 
-          alright. Take them with a grain of salt, and to see examples of wrong guesses, 
-          search for classical music with the key included in the name of the piece 
-          and compare with Spotify's guess. As for the mode, anyone with even a little 
-          music theory knownledge will know that there are eight standard musical modes, 
-          not just major and minor. Regardless, it is still interesting to view the 
-          distributions of keys and modes, even if it is not the full picture.
+          Spotify also guesses the key and mode of the song. These guesses appear
+          alright, but take them with a grain of salt. As for the mode, anyone with even a little
+          music theory knownledge will know that there are eight standard musical modes,
+          not just major and minor. Regardless, it is still interesting to view the
+          distributions of keys and modes, even if it is not the full picture. The
+          Explicit tab shows the share of songs Spotify marks as explicit.
         "),
-        # One bar plot per variable (see src/global/summary.R)
-        lapply(names(sum_bar_vars), function(var) {
-          plotOutput(paste0("sum_bar_", var), height = "300px")
-        }),
+        # One tab per donut plot. Taller than the other cards so the 12 key
+        # labels around the ring have room.
+        plot_card("sum_bar", sum_bar_vars, height = "450px"),
+        hr(),
+        h3("Audio Features"),
         p("
           Finally, Spotify keeps a collection of audio features. These are generated 
           by an unknown machine learning algorithm at Spotify. Many of these features
@@ -62,7 +66,8 @@ nav_panel(
           to whether the music was recorded with a live audience, and Valence is a 
           measure of the emotional positivity of the music.
         "),
-        plotOutput("sum_ridge", height = "600px")
+        # No tabs, since one plot shows all of the audio features
+        card(plotOutput("sum_ridge", height = "600px"))
         # Top artists
         # top genres
         # top record labels

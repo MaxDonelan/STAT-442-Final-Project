@@ -2,6 +2,7 @@
 
 nav_panel(
   title = "Explore",
+  icon = bs_icon("search"),
   layout_sidebar(
     sidebar = sidebar(
       # Choices start as the default playlists; src/server/explore.R keeps them

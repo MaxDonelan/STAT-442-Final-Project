@@ -58,6 +58,17 @@ output$explore_table <- renderDT({
     fillContainer = TRUE,
     # Escape HTML in every column except the links (see spotify_link())
     escape = which(names(df) != "Spotify"),
+    # The header is a separate table (because of scrollX), so its column
+    # widths have to be recalculated whenever the table's size changes. Without
+    # this, rows that change while the tab is hidden (e.g. uploading a playlist
+    # on Home) are measured at zero width and the header no longer lines up.
+    # Switching back to the tab changes the size, so it fixes them.
+    callback = JS("
+      var container = table.table().container();
+      new ResizeObserver(function() {
+        if (container.offsetWidth > 0) table.columns.adjust();
+      }).observe(container);
+    "),
     options = list(
       dom = "tip",             # table, info, and pages (no search box)
       scrollX = TRUE,

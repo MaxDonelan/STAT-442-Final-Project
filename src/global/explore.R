@@ -24,8 +24,6 @@ explore_cols <- c(
   "Instrumentalness" = "Instrumentalness",
   "Liveness"         = "Liveness",
   "Valence"          = "Valence",
-  "Added By"         = "Added By",
-  "Added At"         = "Added At",
   "ISRC"             = "ISRC",
   "Track URI"        = "Track URI"
 )
@@ -41,7 +39,7 @@ spotify_link <- function(uri) {
     grepl(pattern, uri),
     sub(pattern,
         paste0('<a href="https://open.spotify.com/track/\\1" ',
-               'target="_blank" rel="noopener">Open</a>'),
+               'target="_blank" rel="noopener">Open on Spotify</a>'),
         uri),
     ""
   )

@@ -55,7 +55,19 @@ output$graph <- renderVisNetwork({
                       hideColor = graph_hide_color)
   if (isTruthy(genre) && genre %in% genre_values) selected_by$selected <- genre
 
-  visNetwork(nodes, edges) |>
+  # One color per playlist. highlight/hover are set too, so a clicked or
+  # hovered song keeps its playlist's color instead of turning blue.
+  colors <- graph_playlist_colors(unique(df$Playlist))
+  net <- visNetwork(nodes, edges)
+  for (p in names(colors)) {
+    col <- colors[[p]]
+    net <- visGroups(net, groupname = p,
+                     color = list(background = col, border = col,
+                                  highlight = list(background = col, border = col),
+                                  hover = list(background = col, border = col)))
+  }
+
+  net |>
     visNodes(shape = "dot", size = 6, font = list(size = 0)) |>  # labels hidden; see tooltip
     # Edge width scales with similarity (edges$value); default range 1-15 is
     # far too thick for this many edges
@@ -69,14 +81,45 @@ output$graph <- renderVisNetwork({
       # "Highlight a genre" box controls it instead.
       selectedBy = selected_by
     ) |>
-    visLegend(enabled = length(unique(df$Playlist)) > 1) |>
-    visInteraction(hover = TRUE, tooltipDelay = 100) |>
+    visInteraction(hover = TRUE, tooltipDelay = 100,
+                   tooltipStyle = graph_tooltip_style) |>
     # Layout computed in R by igraph (physics is turned off by visIgraphLayout).
     # The default, layout_nicely, uses DrL for graphs with > 1000 nodes, which
     # packs nodes into tight clumps; Fruchterman-Reingold spreads them evenly.
     # layout_with_kk spreads them even more but takes ~3s for Omega.
-    visIgraphLayout(layout = "layout_with_fr", randomSeed = 1)
+    visIgraphLayout(layout = "layout_with_fr", randomSeed = 1) |>
+    # visIgraphLayout turns physics off for every node. Turn it back on per
+    # node, and let the global setting (the Physics switch) decide whether the
+    # simulation runs, including when the graph is redrawn (e.g. slider).
+    visNodes(physics = TRUE) |>
+    visPhysics(enabled = isTRUE(isolate(input$graph_physics)),
+               stabilization = FALSE)
 })
+
+# Physics switch: change the graph in place instead of redrawing it.
+# stabilization = FALSE so songs start moving from where they are now.
+observeEvent(input$graph_physics, ignoreInit = TRUE, {
+  visNetworkProxy("graph") |>
+    visPhysics(enabled = input$graph_physics, stabilization = FALSE)
+})
+
+# Legend in the top right of the graph (styled in src/ui/graph.R). Only shown
+# with two or more playlists; with one, every song is the same color.
+output$graph_legend <- renderUI({
+  playlists <- unique(graph_data()$Playlist)
+  if (length(playlists) < 2) return(NULL)
+  colors <- graph_playlist_colors(playlists)
+  div(class = "graph-legend",
+      lapply(names(colors), function(p) {
+        div(class = "graph-legend-item",
+            span(class = "graph-legend-dot",
+                 style = paste0("background:", colors[[p]], ";")),
+            p)
+      }))
+})
+# The output's own element takes no space (Shiny styles it display: contents),
+# and Shiny skips outputs that look hidden, so it would never fill in
+outputOptions(output, "graph_legend", suspendWhenHidden = FALSE)
 
 # Song search ------------------------------------------------------------------
 

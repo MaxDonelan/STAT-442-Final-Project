@@ -192,24 +192,20 @@ variable_tiles <- function(results, playlist_names) {
 
   tagList(
     div(
-      class = "mb-3",
-      # As many equal columns as fit: 7 on most computers, fewer on phones
+      class = "mb-3 mx-auto",
+      # As many equal columns as fit, up to 5 (so the 15 tiles make a 5 x 3
+      # grid on most computers, and fewer columns on phones). max-width is 5
+      # tiles of 110px plus the 4 gaps between them.
       style = "display: grid; gap: 0.5rem;
-               grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));",
+               grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+               max-width: calc(5 * 110px + 4 * 0.5rem);",
       lapply(names(stat_all_vars), function(var) {
         variable_tile(stat_all_vars[[var]], results[[var]])
       })
     ),
-    p(class = "small text-muted",
-      paste0(
-        n_significant, " of ", length(stat_all_vars), " variables light up. ",
-        "For these, there is evidence that ", playlist_names[1], " and ",
-        playlist_names[2], " differ in distribution (Holm-adjusted p < ",
-        stat_alpha, "). Their results also light up in the tabs below. ",
-        "If a variable isn't lit up, that doesn't mean its ",
-        "distribution is the same in both playlists. The tiles don't show how ",
-        "large the differences are, so check the effect sizes below."
-      ))
+    p(class = "small text-muted text-center",
+      "Holm-adjusted p-values"
+    )
   )
 }
 

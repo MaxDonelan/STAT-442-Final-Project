@@ -17,19 +17,6 @@ cmp_color_scale <- function() {
   )
 }
 
-# Proportion of each playlist's songs in each category of var (a column in
-# get_bar_vars()). Songs with a missing value aren't counted, so the proportions
-# for each playlist add up to 1. Categories with no songs are kept, as 0.
-get_proportions <- function(df, var) {
-  df |>
-    filter(!is.na(.data[[var]])) |>
-    count(Playlist, Category = .data[[var]], name = "Count", .drop = FALSE) |>
-    group_by(Playlist) |>
-    filter(sum(Count) > 0) |>      # no known values (would mean dividing by 0)
-    mutate(Proportion = Count / sum(Count)) |>
-    ungroup()
-}
-
 # Rescale the ridge heights so the tallest curve in each row (feature) has a
 # height of 1. Both playlists in a row are divided by the same number, so their
 # heights can be compared. This has to be a function: inside aes(), ggplot

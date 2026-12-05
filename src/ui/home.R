@@ -5,6 +5,7 @@
 
 nav_panel(
   title = "Home",
+  icon = bs_icon("house"),
   div(
     class = "mx-auto pb-5",
     # Fixed top offset (instead of vertical centering) so the title stays in
@@ -15,7 +16,12 @@ nav_panel(
       class = "text-center mb-4",
       h1(class = "display-4", "Playlist Wrapped"),
       p(class = "lead text-muted",
-        "Peak under the hood of Spotify playlist data.")
+        "Visualize Spotify's publically available playlist metadata")
+    ),
+    hr(),
+    div(
+      class = "text-center mb-4",
+      p(class = "lead text-muted", "Loaded playlists")
     ),
     uiOutput("playlist_cards")
   )

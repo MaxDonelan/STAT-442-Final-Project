@@ -69,11 +69,7 @@ output$cmp_card <- renderUI({
   card(
     card_header(class = "fw-bold", "Summary Statistics"),
     card_body(
-      compare_table(cmp_names(), summaries, cmp_medians()),
-      p(class = "small text-muted mb-0",
-        paste0("Difference = ", cmp_names()[1], " − ", cmp_names()[2], "."),
-        "Differences are calculated before rounding, so they may not exactly
-        match the values shown.")
+      compare_table(cmp_names(), summaries, cmp_medians())
     )
   )
 })
@@ -84,7 +80,9 @@ output$cmp_card <- renderUI({
 for (var in names(sum_density_vars)) {
   local({
     plot_var <- var
+    size <- tab_plot_size(session, "cmp_density", names(sum_density_vars), plot_var)
     output[[paste0("cmp_density_", plot_var)]] <- renderPlot({
+      size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
       cmp_separate_vars() |>
         filter(!is.na(.data[[plot_var]])) |>
         # Each playlist gets its own curve with an area of about 1, so playlist
@@ -93,8 +91,8 @@ for (var in names(sum_density_vars)) {
         geom_density(alpha = 0.4, linewidth = 1) +
         cmp_color_scale() +
         scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
-        labs(x = NULL, y = "Density",
-             title = sum_density_vars[[plot_var]]) +
+        labs(x = NULL, y = "",
+             title = density_title(plot_var)) +
         transparent_bg +
         theme(
           axis.text = element_text(size = 16),
@@ -102,16 +100,19 @@ for (var in names(sum_density_vars)) {
           legend.text = element_text(size = 14),
           legend.position = "top"
         )
-    }, bg = "transparent")
+    }, bg = "transparent", width = size$width, height = size$height)
   })
 }
+draw_hidden_tabs(output, "cmp_density", names(sum_density_vars))
 
 
 # One bar plot per variable in sum_bar_vars (local() is needed here too)
 for (var in names(sum_bar_vars)) {
   local({
     plot_var <- var
+    size <- tab_plot_size(session, "cmp_bar", names(sum_bar_vars), plot_var)
     output[[paste0("cmp_bar_", plot_var)]] <- renderPlot({
+      size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
       cmp_bar_data() |>
         get_proportions(plot_var) |>
         ggplot(aes(x = Category, y = Proportion, group = Playlist)) +
@@ -128,8 +129,7 @@ for (var in names(sum_bar_vars)) {
         scale_x_discrete(drop = FALSE) +
         # Extra space above the tallest bar so its label isn't cut off
         scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
-        labs(x = NULL, y = "Percent of songs",
-             title = sum_bar_vars[[plot_var]]) +
+        labs(x = NULL, y = "") +
         transparent_bg +
         theme(
           axis.text = element_text(size = 16),
@@ -140,9 +140,10 @@ for (var in names(sum_bar_vars)) {
           legend.text = element_text(size = 14),
           legend.position = "top"
         )
-    }, bg = "transparent")
+    }, bg = "transparent", width = size$width, height = size$height)
   })
 }
+draw_hidden_tabs(output, "cmp_bar", names(sum_bar_vars))
 
 
 output$cmp_ridge <- renderPlot({
@@ -160,7 +161,7 @@ output$cmp_ridge <- renderPlot({
     cmp_color_scale() +
     # Extra space at the top so the highest ridge isn't cut off
     scale_y_discrete(expand = expansion(add = c(0.2, 1))) +
-    labs(x = NULL, y = NULL, title = "Audio Features") +
+    labs(x = NULL, y = NULL) +
     transparent_bg +
     theme(
       axis.text = element_text(size = 16),

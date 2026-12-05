@@ -2,6 +2,7 @@
 
 nav_panel(
   title = "Compare",
+  icon = bs_icon("arrow-left-right"),
   layout_sidebar(
     sidebar = sidebar(
       # Choices start as the default playlists; src/server/compare.R keeps them
@@ -20,14 +21,14 @@ nav_panel(
       )
     ),
     div(
-      class = "mx-auto pb-5",
+      class = "content-column mx-auto pb-5",
       # Same width as the Summary tab
-      style = "max-width: 820px; width: 100%;",
+      style = "max-width: calc(820px + 4rem); width: 100%;",
       div(
         class = "text-center mb-4",
-        h1(class = "display-4", "Compare Playlists"),
+        h1(class = "display-4", "Compare"),
         p(class = "lead text-muted",
-          "See how two playlists differ, whatever their sizes"),
+          "How do two playlists differ?"),
 
         # Shown instead of the comparison if both playlists are the same, which
         # is always the case if only one is loaded
@@ -43,37 +44,37 @@ nav_panel(
         conditionalPanel(
           condition = "input.cmp_playlist_1 != input.cmp_playlist_2",
           uiOutput("cmp_card", class = "mb-4"),
+          hr(),
           h3("Metadata Comparison"),
           p("
-            These plots show how each playlist's songs are distributed. Each
-            playlist is scaled separately, so a playlist with more songs doesn't
-            get bigger curves or bars. In the density plots, the total area
-            under each curve is about 1. A taller curve means more of that
-            playlist's songs are near that value, but the height itself is not
-            a percentage.
+            Density plots of five of the metadata categories. Unlike in the 
+            summary tab, we now compare two the densities of two playlists. We 
+            use densities because they are invariant under differences in the
+            size of the playlists.
           "),
-          # One density plot per variable (see src/global/summary.R)
-          lapply(names(sum_density_vars), function(var) {
-            plotOutput(paste0("cmp_density_", var), height = "300px")
-          }),
+          # One tab per density plot (see src/global/summary.R). The tabs use
+          # the labels without units, so they fit on one line.
+          plot_card("cmp_density", sum_stat_vars[names(sum_density_vars)]),
+          hr(),
+          h3("Key, Mode, and Explicit"),
           p("
-            The bars show the percentage of each playlist's songs in each key
-            and mode. Songs without a known key or mode are left out of that
-            plot. Remember that these are Spotify's guesses, so take them with a
-            grain of salt. The percentages are rounded, so they may not add up
-            to exactly 100%.
+            Bar plots of the key, mode, and explicit distributions for both playlists.
+            Songs that don't have a listed key or mode are excluded.
           "),
-          # One bar plot per variable (see src/global/summary.R)
-          lapply(names(sum_bar_vars), function(var) {
-            plotOutput(paste0("cmp_bar_", var), height = "300px")
-          }),
+          # One tab per bar plot
+          plot_card("cmp_bar", sum_bar_vars),
+          hr(),
+          h3("Audio Features"),
           p("
-            Finally, these are Spotify's audio features. Within each feature,
-            both playlists use the same scale, so you can compare the heights of
-            their curves. Each feature has its own scale, so don't compare
-            heights between features.
+            The audio features are all measured on a scale from 0 to 1, so we can
+            plot them on the same scale. Remember that these are determined 
+            by a machine learning algorithm, and may not perfectly represent 
+            personal intuition on the features. Also recall that liveness is 
+            roughly a guess at whether a song was performed for a live audience, 
+            and valance is roughly a measure of emotional positivity.
           "),
-          plotOutput("cmp_ridge", height = "650px")
+          # No tabs, since one plot shows all of the audio features
+          card(plotOutput("cmp_ridge", height = "650px"))
         )
       )
     )

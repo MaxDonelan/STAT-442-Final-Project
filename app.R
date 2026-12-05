@@ -1,3 +1,4 @@
+
 # ------------------------------------------------------------------------------
 
 # STAT 442 - Exploratory Data Analysis
@@ -10,6 +11,7 @@
 
 library(shiny)
 library(bslib)
+library(bsicons)
 library(readr)
 library(ggplot2)
 library(htmltools)
@@ -53,16 +55,77 @@ default_playlists <- list(
 
 # ui ---------------------------------------------------------------------------
 
+# App-wide CSS.
+# .content-column: tinted background for the centered column on the Summary,
+# Compare, and Statistics tabs. The color is a Bootstrap variable, so it changes
+# with light/dark mode. The padding counts toward the column's width, so each tab
+# adds 4rem (2rem per side) to its max-width.
+app_styles <- tags$style("
+  .content-column {
+    background-color: var(--bs-tertiary-bg);
+    padding: 2rem;
+    border-radius: var(--bs-border-radius);
+  }
+  /* Less padding on phones, so the content has more room */
+  @media (max-width: 575.98px) {
+    .content-column { padding: 1rem 0.75rem; }
+  }
+  /* Dark mode toggle: use the navbar's link colors. By default its light-mode
+     icon is near-black, which disappears on flatly's dark navbar.
+     input_dark_mode() sets these variables in an inline style, so
+     !important is needed to override them. */
+  .navbar bslib-input-dark-mode {
+    --text-1: var(--bs-navbar-color) !important;
+    --text-2: var(--bs-navbar-hover-color) !important;
+  }
+")
+
+# Stop password managers from treating dropdowns as password fields.
+# selectInput() / selectizeInput() use selectize.js, which gives its hidden
+# search box autocomplete="new-password". This script switches it to "off" and
+# adds each password manager's "ignore this field" attribute (Bitwarden,
+# 1Password, LastPass). A MutationObserver is used because selectize builds its
+# inputs after page load, and again when tabs render or choices update.
+no_password_manager_js <- tags$script(HTML("
+  (function() {
+    function fix(root) {
+      var inputs = root.querySelectorAll
+        ? root.querySelectorAll('.selectize-input input') : [];
+      inputs.forEach(function(el) {
+        if (el.getAttribute('autocomplete') === 'off') return;
+        el.setAttribute('autocomplete', 'off');
+        el.setAttribute('data-bwignore', 'true');
+        el.setAttribute('data-1p-ignore', 'true');
+        el.setAttribute('data-lpignore', 'true');
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      fix(document);
+      new MutationObserver(function(mutations) {
+        mutations.forEach(function(m) {
+          m.addedNodes.forEach(function(n) { if (n.nodeType === 1) fix(n); });
+          if (m.type === 'attributes') fix(m.target.parentNode || document);
+        });
+      }).observe(document.body, {
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ['autocomplete']
+      });
+    });
+  })();
+"))
+
 ui <- page_navbar(
   theme = bs_theme(bootswatch = "flatly"),
   title = HTML("Playlist Wrapped"),
+  header = tags$head(app_styles, no_password_manager_js),
   source("src/ui/home.R", local = TRUE)$value,
   source("src/ui/explore.R", local = TRUE)$value,
   source("src/ui/summary.R", local = TRUE)$value,
   source("src/ui/graph.R", local = TRUE)$value,
   source("src/ui/compare.R", local = TRUE)$value,
   source("src/ui/statistics.R", local = TRUE)$value,
-  nav_item(input_dark_mode())
+  nav_spacer(),   # pushes the dark mode toggle to the right
+  nav_item(input_dark_mode(id = "dark_mode"))
 )
 
 # server -----------------------------------------------------------------------

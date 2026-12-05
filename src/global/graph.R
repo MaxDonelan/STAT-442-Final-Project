@@ -40,6 +40,31 @@ keep_top_n <- function(sim, n) {
 # highlighted songs in dark mode; this faint grey works in both themes.
 graph_hide_color <- "rgba(128,128,128,0.15)"
 
+# Node colors for the playlists in the graph. The first two match the Compare
+# tab (cmp_colors, from src/global/compare.R); the rest are other Flatly colors.
+graph_palette <- c(cmp_colors, "#3498DB", "#E74C3C", "#9B59B6", "#F1C40F",
+                   "#2C3E50", "#95A5A6")
+
+# Named vector: playlist name -> color, in the order given. Colors repeat if
+# there are more playlists than colors.
+graph_playlist_colors <- function(playlists) {
+  setNames(rep_len(graph_palette, length(playlists)), playlists)
+}
+
+# Style of the hover tooltip (visInteraction(tooltipStyle = ...)). visNetwork's
+# default has a fixed cream background, which clashes in dark mode; Bootstrap
+# variables follow light/dark mode. visNetwork needs the position and
+# visibility lines.
+graph_tooltip_style <- paste(
+  "position: fixed; visibility: hidden;",
+  "padding: 6px 10px; white-space: nowrap; font-size: 14px;",
+  "font-family: var(--bs-body-font-family);",
+  "background-color: var(--bs-body-bg); color: var(--bs-body-color);",
+  "border: 1px solid var(--bs-border-color);",
+  "border-radius: var(--bs-border-radius);",
+  "box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);"
+)
+
 # Genres of each song as a character vector, e.g. "ambient jazz,ambient" ->
 # c("ambient jazz", "ambient"). Songs with no genres give character(0).
 split_genres <- function(genres) {

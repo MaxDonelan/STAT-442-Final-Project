@@ -12,44 +12,10 @@ observe({
 # reactives --------------------------------------------------------------------
 
 
-sum_top_artists <- reactive({
+# The playlist chosen in the sidebar
+sum_df <- reactive({
   req(input$sum_playlist)
-  df <- playlists()[[input$sum_playlist]]
-
-  # Tracks can have several artists separated by ";"
-  artists <- trimws(unlist(strsplit(df$`Artist Name(s)`, ";", fixed = TRUE)))
-  artists <- artists[!is.na(artists) & artists != ""]
-
-  data.frame(Artist = artists) |>
-    count(Artist, name = "Count", sort = TRUE) |>
-    slice_head(n = 10)
-})
-
-
-sum_top_record_labels <- reactive({
-  req(input$sum_playlist)
-  df <- playlists()[[input$sum_playlist]]
-  
-  record <- df$`Record Label`
-  record <- record[!is.na(record) & record != ""]
-  
-  data.frame(Record = record) |>
-    count(Record, name = "Count", sort = TRUE) |>
-    slice_head(n = 10)
-})
-
-
-sum_top_genres <- reactive({
-  req(input$sum_playlist)
-  df <- playlists()[[input$sum_playlist]]
-  
-  # Tracks can have several genres separated by ";"
-  genres <- trimws(unlist(strsplit(df$`Genres`, ",", fixed = TRUE)))
-  genres <- genres[!is.na(genres) & genres != ""]
-  
-  data.frame(Genre = genres) |>
-    count(Genre, name = "Count", sort = TRUE) |>
-    slice_head(n = 10)
+  playlists()[[input$sum_playlist]]
 })
 
 
@@ -128,67 +94,47 @@ output$sum_card <- renderUI({
 })
 
 
-output$sum_top_artists <- renderPlot({
-  sum_top_artists() |>
-    ggplot(aes(x = reorder(Artist, Count), y = Count)) +
-    geom_col(fill = "#18BC9C") +
-    # Count next to each bar (size.unit = "pt" matches axis.text below)
-    geom_text(aes(label = Count), hjust = -0.2, size = 16, size.unit = "pt") +
-    # Extra space past the longest bar so its label isn't cut off
-    scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
-    coord_flip() +
-    labs(x = NULL, y = "Tracks") +
-    transparent_bg + 
-    theme(
-      axis.text = element_text(size = 16),
-      axis.title.x = element_text(size = 16),
-      axis.line.x = element_blank(),
-      axis.text.x = element_blank(),
-      axis.ticks.x = element_blank()
-    )
-}, bg = "transparent")
+# Top artists, genres, and record labels, one plot per tab (see sum_top_measures). top_values()
+# and top_bar_plot() are in src/global/summary.R. local() gives each plot its own
+# copy of measure (see the density plots below).
+for (measure in names(sum_top_measures)) {
+  local({
+    plot_measure <- measure
+    # Sizes for drawing the plots while their tabs are hidden (see
+    # tab_plot_size() in src/global/summary.R)
+    measures <- names(sum_top_measures)
+    artists_size <- tab_plot_size(session, "sum_top_artists", measures, plot_measure)
+    genres_size  <- tab_plot_size(session, "sum_top_genres", measures, plot_measure)
+    labels_size  <- tab_plot_size(session, "sum_top_record_labels", measures, plot_measure)
 
+    # Tracks can have several artists separated by ";"
+    output[[paste0("sum_top_artists_", plot_measure)]] <- renderPlot({
+      artists_size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
+      top_values(sum_df(), "Artist Name(s)", ";", plot_measure) |>
+        top_bar_plot(plot_measure) +
+        transparent_bg
+    }, bg = "transparent", width = artists_size$width, height = artists_size$height)
 
-output$sum_top_record_labels <- renderPlot({
-  sum_top_record_labels() |>
-    ggplot(aes(x = reorder(Record, Count), y = Count)) +
-    geom_col(fill = "#18BC9C") +
-    # Count next to each bar (size.unit = "pt" matches axis.text below)
-    geom_text(aes(label = Count), hjust = -0.2, size = 16, size.unit = "pt") +
-    # Extra space past the longest bar so its label isn't cut off
-    scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
-    coord_flip() +
-    labs(x = NULL, y = "Tracks") +
-    transparent_bg + 
-    theme(
-      axis.text = element_text(size = 16),
-      axis.title.x = element_text(size = 16),
-      axis.line.x = element_blank(),
-      axis.text.x = element_blank(),
-      axis.ticks.x = element_blank()
-    )
-}, bg = "transparent")
+    # Tracks can have several genres separated by ","
+    output[[paste0("sum_top_genres_", plot_measure)]] <- renderPlot({
+      genres_size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
+      top_values(sum_df(), "Genres", ",", plot_measure) |>
+        top_bar_plot(plot_measure) +
+        transparent_bg
+    }, bg = "transparent", width = genres_size$width, height = genres_size$height)
 
-
-output$sum_top_genres <- renderPlot({
-  sum_top_genres() |>
-    ggplot(aes(x = reorder(Genre, Count), y = Count)) +
-    geom_col(fill = "#18BC9C") +
-    # Count next to each bar (size.unit = "pt" matches axis.text below)
-    geom_text(aes(label = Count), hjust = -0.2, size = 16, size.unit = "pt") +
-    # Extra space past the longest bar so its label isn't cut off
-    scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
-    coord_flip() +
-    labs(x = NULL, y = "Tracks") +
-    transparent_bg + 
-    theme(
-      axis.text = element_text(size = 16),
-      axis.title.x = element_text(size = 16),
-      axis.line.x = element_blank(),
-      axis.text.x = element_blank(),
-      axis.ticks.x = element_blank()
-    )
-}, bg = "transparent")
+    # Each track has one record label, so no separator
+    output[[paste0("sum_top_record_labels_", plot_measure)]] <- renderPlot({
+      labels_size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
+      top_values(sum_df(), "Record Label", measure = plot_measure) |>
+        top_bar_plot(plot_measure) +
+        transparent_bg
+    }, bg = "transparent", width = labels_size$width, height = labels_size$height)
+  })
+}
+draw_hidden_tabs(output, "sum_top_artists", names(sum_top_measures))
+draw_hidden_tabs(output, "sum_top_genres", names(sum_top_measures))
+draw_hidden_tabs(output, "sum_top_record_labels", names(sum_top_measures))
 
 
 # One density plot per variable in sum_density_vars. renderPlot() runs after the
@@ -197,54 +143,72 @@ output$sum_top_genres <- renderPlot({
 for (var in names(sum_density_vars)) {
   local({
     plot_var <- var
+    size <- tab_plot_size(session, "sum_density", names(sum_density_vars), plot_var)
     output[[paste0("sum_density_", plot_var)]] <- renderPlot({
+      size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
       sum_separate_vars() |>
         filter(!is.na(.data[[plot_var]])) |>
         ggplot(aes(x = .data[[plot_var]])) +
         geom_density(fill = "#18BC9C", color = "#18BC9C", alpha = 0.5, linewidth = 1) +
         scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
-        labs(x = NULL, y = "Density",
-             title = sum_density_vars[[plot_var]]) +
+        labs(x = NULL, y = "",
+             title = density_title(plot_var)) +
         transparent_bg +
         theme(
           axis.text = element_text(size = 16),
           axis.title = element_text(size = 16)
         )
-    }, bg = "transparent")
+    }, bg = "transparent", width = size$width, height = size$height)
   })
 }
+draw_hidden_tabs(output, "sum_density", names(sum_density_vars))
 
 
 # One bar plot per variable in sum_bar_vars (local() is needed here too)
 for (var in names(sum_bar_vars)) {
   local({
     plot_var <- var
+    size <- tab_plot_size(session, "sum_bar", names(sum_bar_vars), plot_var)
     output[[paste0("sum_bar_", plot_var)]] <- renderPlot({
-      sum_bar_data() |>
-        filter(!is.na(.data[[plot_var]])) |>
-        ggplot(aes(x = .data[[plot_var]])) +
-        # geom_bar() counts the songs in each category
-        geom_bar(fill = "#18BC9C", color = "#18BC9C", alpha = 0.5, linewidth = 1) +
-        # Count above each bar (size.unit = "pt" matches axis.text below)
-        geom_text(aes(label = after_stat(count)), stat = "count",
-                  vjust = -0.5, size = 16, size.unit = "pt") +
-        # Keep categories with no songs, so all 12 keys are always shown
-        scale_x_discrete(drop = FALSE) +
-        # Extra space above the tallest bar so its label isn't cut off
-        scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
-        labs(x = NULL, y = "Tracks",
-             title = sum_bar_vars[[plot_var]]) +
+      size$wait()   # hidden tabs are drawn after the rest (see tab_plot_size())
+      # get_proportions() is in src/global/summary.R. hide = FALSE keeps every
+      # category (e.g. both Yes and No for Explicit), since a donut needs the
+      # whole.
+      data <- get_proportions(sum_bar_data(), plot_var, hide = FALSE)
+      # Keys with no songs are left out: their labels would pile up at the
+      # same spot. Variables with two categories keep an empty one, so it still
+      # gets a "0%" label.
+      if (nlevels(data$Category) > 2) data <- filter(data, Count > 0)
+
+      # A donut is a stacked bar chart in polar coordinates. The ring is the
+      # bar at x = 2 (from 1.5 to 2.5), the hole is everything below 1.5, and
+      # the labels sit just outside the ring at x = 2.9.
+      ggplot(data, aes(x = 2, y = Proportion, group = Category)) +
+        # reverse = TRUE puts the first category (e.g. C) at the top, with the
+        # rest going clockwise
+        geom_col(width = 1, fill = "#18BC9C", color = "#18BC9C",
+                 alpha = 0.5, linewidth = 1,
+                 position = position_stack(reverse = TRUE)) +
+        # Category and percentage, e.g. "Major\n63%", next to each slice
+        geom_text(aes(x = 2.9, label = paste0(Category, "\n",
+                                              scales::percent(Proportion, accuracy = 1))),
+                  position = position_stack(vjust = 0.5, reverse = TRUE),
+                  size = 14, size.unit = "pt", lineheight = 0.9) +
+        coord_polar(theta = "y", clip = "off") +
+        scale_x_continuous(limits = c(0.5, 3.2)) +
+        labs(x = NULL, y = NULL) +
         transparent_bg +
+        # No axes: the labels give the values. (theme_void() isn't used because
+        # thematic needs the app's default theme; see app.R.)
         theme(
-          axis.text = element_text(size = 16),
-          axis.title = element_text(size = 16),
-          axis.line.y = element_blank(),
-          axis.text.y = element_blank(),
-          axis.ticks.y = element_blank()
+          axis.line = element_blank(),
+          axis.text = element_blank(),
+          axis.ticks = element_blank()
         )
-    }, bg = "transparent")
+    }, bg = "transparent", width = size$width, height = size$height)
   })
 }
+draw_hidden_tabs(output, "sum_bar", names(sum_bar_vars))
 
 
 output$sum_ridge <- renderPlot({
@@ -258,7 +222,7 @@ output$sum_ridge <- renderPlot({
                         linewidth = 1, scale = 0.9, from = 0, to = 1) +
     # Extra space at the top so the highest ridge isn't cut off
     scale_y_discrete(expand = expansion(add = c(0.2, 1))) +
-    labs(x = NULL, y = NULL, title = "Audio Features") +
+    labs(x = NULL, y = NULL) +
     transparent_bg +
     theme(
       axis.text = element_text(size = 16)
