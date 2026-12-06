@@ -72,7 +72,7 @@ output$sum_card <- renderUI({
         playlist_stat("Length", s$duration)
       ),
       hr(),
-      h5("The average song (median values)"),
+      h5("The median song"),
       stat_grid(typical$medians),
       hr(),
       h5("Most typical song"),

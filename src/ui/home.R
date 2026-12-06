@@ -16,7 +16,7 @@ nav_panel(
       class = "text-center mb-4",
       h1(class = "display-4", "Playlist Wrapped"),
       p(class = "lead text-muted",
-        "Visualize Spotify's publically available playlist metadata")
+        "Visualize Spotify's publicly available playlist metadata")
     ),
     hr(),
     div(
