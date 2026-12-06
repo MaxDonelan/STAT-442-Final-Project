@@ -1,6 +1,6 @@
 # STAT-442-Final-Project
 
-This repository hold the code for the STAT 442 (Exploratory Data Analysis) final project.
+This repository holds the code for the STAT 442 (Exploratory Data Analysis) final project.
 
 [Link to published app](https://01a24cf7-36cd-88cc-c436-5e56251a574a.share.connect.posit.cloud/)
 
@@ -18,7 +18,7 @@ A table showing all the songs in the playlist and their features. The user can f
 
 #### Summary
 
-A summary of the features of a playlist and the distributions of the features.
+A summary of the features of a playlist as well as the distributions of those features.
 
 #### Graph
 
