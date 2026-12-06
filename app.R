@@ -50,7 +50,7 @@ transparent_bg <- theme(
 # Playlists loaded when the app starts (name = what is shown in the app)
 default_playlists <- list(
   "Omega" = read_playlist("data/Omega.csv"),
-  "Billboard Hot 100" = read_playlist("data/Billboard_Hot_100.csv")
+  "Today's Top Hits" = read_playlist("data/Todays_Top_Hits.csv")
 )
 
 # ui ---------------------------------------------------------------------------

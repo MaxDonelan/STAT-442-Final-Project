@@ -15,7 +15,6 @@ explore_cols <- c(
   "Tempo"            = "Tempo",
   "Key"              = "Key",
   "Mode"             = "Mode",
-  "Time Signature"   = "Time Signature",
   "Loudness"         = "Loudness",
   "Danceability"     = "Danceability",
   "Energy"           = "Energy",
